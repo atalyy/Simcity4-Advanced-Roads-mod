@@ -5,9 +5,11 @@ from pathlib import Path
 import os
 import tempfile
 
-from dbpf import FSH, RUL, PackageError, open_package
+from dbpf import FSH, RUL, SC4PATH, PackageError, open_package
 
 PACKAGE = "SC4-Advanced-Roads-v0.1.dat"
+NAM_PACKAGE = "SC4-Advanced-Roads-AVE2-v0.1.dat"
+AVE2_STRAIGHT_PATH = (SC4PATH, 0x69668828, 0x51010000)
 FOLDER = "zzz_SC4-Advanced-Roads"
 PLUGIN_SUFFIXES = {".dat", ".sc4lot", ".sc4desc", ".sc4model"}
 PRIMARY_CONTROLLER_IDS = {0x10000001, 0x10000002}
@@ -20,17 +22,20 @@ def index(path):
 
 def install(args):
     package = args.package.resolve(strict=True)
+    if package.name not in (PACKAGE, NAM_PACKAGE):
+        raise ValueError(f"Unexpected v0.1 package name: {package.name}")
     expected = index(package)
     if not expected or {t for t, _, _ in expected} != {FSH}:
         raise ValueError("The v0.1 package must contain only FSH resources")
     plugins = args.plugins.resolve()
-    destination = plugins / FOLDER / PACKAGE
+    destination = plugins / FOLDER / package.name
     digest = sha256(package.read_bytes()).hexdigest()
     if destination.exists() and sha256(destination.read_bytes()).hexdigest() != digest:
         raise ValueError(f"Different file already occupies {destination}; uninstall it before updating")
 
     controllers = {}
     errors = []
+    ave2_path_found = False
     for root in {plugins, args.game_plugins.resolve()}:
         for candidate in sorted(root.rglob("*")):
             if not candidate.is_file() or candidate.resolve() == destination:
@@ -42,6 +47,7 @@ def install(args):
             except (OSError, PackageError, ValueError) as exc:
                 errors.append(str(exc))
                 continue
+            ave2_path_found |= AVE2_STRAIGHT_PATH in resources
             overlap = resources & expected
             if overlap:
                 example = ", ".join(f"{iid:08X}" for _, _, iid in sorted(overlap)[:3])
@@ -61,6 +67,13 @@ def install(args):
     for key, files in controllers.items():
         if len(files) > 1:
             errors.append(f"Multiple providers for controller RUL {key[-1]:08X}: {files}")
+    if package.name == NAM_PACKAGE:
+        if not ave2_path_found:
+            errors.append("NAM Network Widening Mod AVE-2 straight-tile paths are missing.")
+        if not controllers:
+            errors.append("A NAM RHD network controller is required for the AVE-2 add-on.")
+        if not any((root / "NAM.dll").is_file() for root in (plugins, args.game_plugins.resolve())):
+            errors.append("NAM 50 requires NAM.dll at the top level of a Plugins directory.")
     if errors:
         raise ValueError("Plugin scan blocked this install:\n" + "\n".join(errors))
 
@@ -71,7 +84,7 @@ def install(args):
     destination.parent.mkdir(parents=True, exist_ok=True)
     if not destination.exists():
         with tempfile.TemporaryDirectory(dir=plugins.parent) as temp:
-            staging = Path(temp) / PACKAGE
+            staging = Path(temp) / package.name
             staging.write_bytes(package.read_bytes())
             # Windows rename is atomic and fails if another install created the target.
             os.rename(staging, destination)

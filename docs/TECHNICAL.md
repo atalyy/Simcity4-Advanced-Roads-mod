@@ -17,6 +17,8 @@ Steam AppID 24780, Windows 1.1.641.0. Resmi kararlı NAM 50, 18 Ağustos 2026 s�
 
 Road taban örnekleri `00004B00` (düz), `00000300` (uç), `00000F00` (90°), `00005700` (T), `00020700` (dört kollu kavşak). Her grupta görünüm alt numarası ve yakınlaştırma seviyesi, Steam DBPF indeksindeki TGI ile eşleştirilir. Geometri analitik olarak çizilir ve gren deterministik olarak üretilir.
 
+AVE-2 eki `51010000`, `51010100` ve `51010800` NAM 50 taban ailelerine yeni görseller verir. Fiziksel şerit konumu, kaynak ağın yollarıyla eşleştirilir. Resmi NAM Avrupa doku DAT’ı yalnızca indeks doğrulamasında kullanılır. Üç FSH ailesinin geçerli görünüm varyantları ve yakınlaştırma seviyeleri oluşturulur. Ağın kalan dokuları, starter aracı ve yolları NAM’e aittir.
+
 ## NAM'den gelen işler
 
 NAM’in ağ seviyesindeki özellikleri kendi lisansı ve dağıtımıyla gelir. RUL2 motoru, NWM ağları, RHW rampaları, FLEX, kapasite ve hız değerleri, SC4PATH, otomata ve trafik simülatörü NAM bileşenlerinin sorumluluğundadır. Bizim paketin TGI kesişimi, seçili ağ dokularında bilinçli görsel override alanıdır. Birden fazla tam NAM controller eklenmez. Yol modunun DAT dosyasında bir controller, trafik simülatörü, örnek özellik kaynağı veya özel DLL bulunması kurulum öncesinde reddedilir.

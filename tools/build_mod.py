@@ -24,6 +24,8 @@ ZOOMS = (8, 16, 32, 64, 128)
 APPEARANCES = (0, 1, 2, 3)
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "SC4-Advanced-Roads-v0.1.dat"
+NAM_NAME = "SC4-Advanced-Roads-AVE2-v0.1.dat"
+NAM_TILES = {0x51010000: "straight", 0x51010100: "end", 0x51010800: "bend"}
 WHITE = (223, 223, 210)
 ASPHALT = (64, 66, 67)
 PAVEMENT = (148, 145, 137)
@@ -85,7 +87,27 @@ def surface(style, x, y, variant, noise):
     return (*(max(0, min(255, value + noise)) for value in base), 255)
 
 
-def render(style, variant):
+def divided_surface(style, x, y, variant, noise):
+    if style == "end":
+        center = math.hypot(x - 64, max(0, 66 - y))
+        along = y
+    else:
+        center, along = street_geometry(style, x, y)
+    lateral = abs(center - 34)
+    if lateral < 16:
+        base = WHITE if 12.7 <= lateral < 14.1 else ASPHALT
+    elif lateral < 19:
+        base = (170, 166, 152)
+    elif lateral < (20 if variant == 0 else 23):
+        base = PAVEMENT if int(along) % 8 else (128, 125, 119)
+    elif style != "end" and center < 8:
+        base = (102, 104, 85) if int(along) % 8 else (125, 123, 108)
+    else:
+        return (0, 0, 0, 0)
+    return (*(max(0, min(255, value + noise)) for value in base), 255)
+
+
+def render(style, variant, paint=surface):
     scale = 2
     size = ZOOMS[-1] * scale
     rng = Random(91473)
@@ -94,7 +116,7 @@ def render(style, variant):
     for row in range(size):
         for column in range(size):
             x, y = (column + 0.5) / scale, (row + 0.5) / scale
-            pixels.extend(surface(style, x, y, variant, grain[int(y)][int(x)]))
+            pixels.extend(paint(style, x, y, variant, grain[int(y)][int(x)]))
     return Image.frombytes("RGBA", (size, size), bytes(pixels))
 
 
@@ -117,38 +139,44 @@ def as_fsh(image):
             + bitmap_head + blocks)
 
 
-def generate(output, game_textures):
+def generate(output, source_textures, tiles, paint, name, preview_name):
     output.mkdir(parents=True, exist_ok=True)
     resources = {}
-    previews = Image.new("RGB", (len(TILES) * 128, 128), "#837765")
-    with open_package(game_textures, read_directory=False) as game:
-        for col, (base, style) in enumerate(TILES.items()):
-            for variant in APPEARANCES:
-                if (FSH, NETWORK_GROUP, base + variant * 16 + 4) not in game.entries:
-                    if variant == 0:
+    previews = Image.new("RGB", (len(tiles) * 128, 128), "#837765")
+    with open_package(source_textures, read_directory=False) as source:
+        for col, (base, style) in enumerate(tiles.items()):
+            appearances = [(variant * 16, variant) for variant in APPEARANCES]
+            if paint is divided_surface:
+                appearances.append((0xA, 0))
+            for offset, variant in appearances:
+                if (FSH, NETWORK_GROUP, base + offset + 4) not in source.entries:
+                    if offset == 0:
                         raise ValueError(f"Expected base game texture {base:08X} is missing")
                     continue
-                texture = render(style, variant)
-                if variant == 0:
+                texture = render(style, variant, paint)
+                if offset == 0:
                     thumb = texture.resize((128, 128), Image.Resampling.LANCZOS)
                     previews.paste(thumb, (col * 128, 0), thumb)
                 for zoom, size in enumerate(ZOOMS):
-                    key = FSH, NETWORK_GROUP, base + variant * 16 + zoom
-                    if key not in game.entries:
+                    key = FSH, NETWORK_GROUP, base + offset + zoom
+                    if key not in source.entries:
                         raise ValueError(f"Missing source TGI {key}")
                     resources[key] = as_fsh(texture.resize((size, size), Image.Resampling.LANCZOS))
     with tempfile.TemporaryDirectory(dir=output) as temp:
         staged = Path(temp)
-        write_package(staged / NAME, resources)
-        previews.save(staged / "road-texture-preview.png")
-        (staged / NAME).replace(output / NAME)
-        (staged / "road-texture-preview.png").replace(output / "road-texture-preview.png")
-    print(f"{output / NAME}: {len(resources)} FSH resources, five zoom levels, DBPF readback passed")
+        write_package(staged / name, resources)
+        previews.save(staged / preview_name)
+        (staged / name).replace(output / name)
+        (staged / preview_name).replace(output / preview_name)
+    print(f"{output / name}: {len(resources)} FSH resources, five zoom levels, DBPF readback passed")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--game-textures", type=Path, required=True)
+    parser.add_argument("--nam-ave2-textures", type=Path)
     parser.add_argument("--output", type=Path, default=ROOT / "dist")
     args = parser.parse_args()
-    generate(args.output, args.game_textures)
+    generate(args.output, args.game_textures, TILES, surface, NAME, "road-texture-preview.png")
+    if args.nam_ave2_textures is not None:
+        generate(args.output, args.nam_ave2_textures, NAM_TILES, divided_surface, NAM_NAME, "ave2-preview.png")

@@ -11,6 +11,10 @@
 | Çakışma denetimi | Temiz canlı Plugins içine kurulum geçti. İzole taramada aynı FSH kaynaklarını taşıyan ikinci dosya ve birincil controller anahtarının iki sağlayıcısı reddedildi. |
 | Mevcut rota kaynakları | Yerel oyunda beş parçanın SC4PATH kayıtları bulundu. Uç 2, dönüş 4, düz 4, T 12 ve dört kollu 24 yol kaydı. Bu bir kaynak incelemesidir. |
 | Steam başlatma | Canlı kurulumun EXE’si izole `-UserDir` ile açıldı. `SimCity 4` penceresi yanıt veriyordu. Test profilinde oyun yapılandırması ve başlangıç bölgeleri oluştu. |
+| NAM 50 kaynak doğrulama | Resmi GitHub ZIP arşivinin SHA-256 değeri GitHub sürüm metadatasıyla eşleşti. NAM QA profiline 164 resmi DAT ve NAM DLL 1.3.1 kuruldu. RHD, Avrupa dokuları ve Low simülatörü seçildi. |
+| NAM ile kaynak çakışmaları | Tek controller, iki birincil RUL anahtarı. Geliştirme paketleri yalnızca beklenen Road (100 FSH) ve AVE-2 (65 FSH) doku anahtarlarına çakıştı. |
+| NAM AVE-2 mevcut rota kaynakları | NAM DBPF içindeki `51010000` (10 yol kaydı), `51010100` (8) ve `51010800` (6) SC4PATH kaynakları bulundu. |
+| NAM ile Steam başlatma | `qa-nam` profilinde oyun penceresi yanıt verdi. `Plugins/NAM.log` 1.3.1 DLL, RUL2 motoru ve FLEX RUL0 kurulumunu kaydetti. EXE 4 GB yaması uygulanmadan açıldı. Pencere yanıt verirken anlık çalışma kümesi yaklaşık 147 MiB idi. |
 | Şehir içi kabul | Yol yerleştirme, grafik kontrolü, araç ve yaya geçişleri, güzergâh sorguları, kaydet/yeniden yükle, FPS ve ekran görüntüsü bekliyor. |
 
 ## QA senaryosu

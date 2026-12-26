@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$UserDir = (Join-Path $env:LOCALAPPDATA 'SC4-Advanced-Roads/qa'),
+    [switch]$NamAve2,
     [switch]$AllowNamTextureOverrides
 )
 $root = Split-Path -Parent $PSScriptRoot
@@ -14,6 +15,9 @@ if ($qa.TrimEnd('\') -eq $active -or $qa.StartsWith("$active\", [StringCompariso
     throw 'QA requires a separate user directory outside the live profile.'
 }
 & (Join-Path $root 'install.ps1') -UserDir $qa -AllowNamTextureOverrides:$AllowNamTextureOverrides
+if ($NamAve2) {
+    & (Join-Path $root 'install.ps1') -UserDir $qa -NamAve2 -AllowNamTextureOverrides:$AllowNamTextureOverrides
+}
 $regions = Join-Path $qa 'Regions'
 $region = Join-Path $regions 'Advanced Roads QA'
 New-Item -ItemType Directory -Path $region -Force | Out-Null

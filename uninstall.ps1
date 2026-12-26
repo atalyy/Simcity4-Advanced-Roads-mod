@@ -1,8 +1,8 @@
 [CmdletBinding(SupportsShouldProcess)]
-param([string]$UserDir)
+param([string]$UserDir, [switch]$NamAve2)
 . (Join-Path $PSScriptRoot 'tools/environment.ps1')
 Assert-SC4Closed
-$name = 'SC4-Advanced-Roads-v0.1.dat'
+$name = if ($NamAve2) { 'SC4-Advanced-Roads-AVE2-v0.1.dat' } else { 'SC4-Advanced-Roads-v0.1.dat' }
 $target = Join-Path (Resolve-SC4UserDir -UserDir $UserDir) "Plugins/zzz_SC4-Advanced-Roads/$name"
 if (-not (Test-Path -LiteralPath $target -PathType Leaf)) {
     Write-Output "Package not installed at $target"
