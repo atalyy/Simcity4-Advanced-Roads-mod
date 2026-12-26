@@ -1,4 +1,4 @@
-"""Inspect plugin conflicts and install the v0.1 original texture overrides."""
+"""Inspect plugin conflicts and install the original texture overrides."""
 import argparse
 from hashlib import sha256
 from pathlib import Path
@@ -6,6 +6,10 @@ import os
 import tempfile
 
 from dbpf import FSH, RUL, SC4PATH, PackageError, open_package
+from grade_catalog import (
+    ALLOWED_DONORS, GROUP as GRADE_GROUP, PACKAGE as GRADE_PACKAGE, SOURCE_PACKAGES,
+    TEXTURE_IDS, TRAFFIC_SIMULATOR,
+)
 
 PACKAGE = "SC4-Advanced-Roads-v0.1.dat"
 NAM_PACKAGE = "SC4-Advanced-Roads-AVE2-v0.1.dat"
@@ -22,11 +26,14 @@ def index(path):
 
 def install(args):
     package = args.package.resolve(strict=True)
-    if package.name not in (PACKAGE, NAM_PACKAGE):
-        raise ValueError(f"Unexpected v0.1 package name: {package.name}")
+    if package.name not in (PACKAGE, NAM_PACKAGE, GRADE_PACKAGE):
+        raise ValueError(f"Unexpected add-on package name: {package.name}")
+    grade = package.name == GRADE_PACKAGE
     expected = index(package)
     if not expected or {t for t, _, _ in expected} != {FSH}:
-        raise ValueError("The v0.1 package must contain only FSH resources")
+        raise ValueError("Advanced Roads packages must contain only FSH resources")
+    if grade and expected != {(FSH, GRADE_GROUP, iid) for iid in TEXTURE_IDS}:
+        raise ValueError("Grade Separation must contain exactly its declared FSH keys")
     plugins = args.plugins.resolve()
     destination = plugins / FOLDER / package.name
     digest = sha256(package.read_bytes()).hexdigest()
@@ -36,6 +43,11 @@ def install(args):
     controllers = {}
     errors = []
     ave2_path_found = False
+    grade_sources = {}
+    matched_grade_textures = set()
+    righthand_controller = False
+    grade_controllers = set()
+    simulator_providers = []
     for root in {plugins, args.game_plugins.resolve()}:
         for candidate in sorted(root.rglob("*")):
             if not candidate.is_file() or candidate.resolve() == destination:
@@ -48,15 +60,33 @@ def install(args):
                 errors.append(str(exc))
                 continue
             ave2_path_found |= AVE2_STRAIGHT_PATH in resources
+            official_nam_folder = root == plugins and any(
+                "network addon mod" in part.casefold()
+                for part in candidate.relative_to(root).parts[:-1]
+            )
+            if grade and official_nam_folder:
+                if candidate.name in SOURCE_PACKAGES:
+                    grade_sources.setdefault(candidate.name, []).append(candidate)
+                if candidate.name == "NetworkAddonMod_IndividualNetworkRULs_RHD.dat":
+                    righthand_controller = True
+                if candidate.name == "NetworkAddonMod_Controller.dat":
+                    grade_controllers.add(candidate)
+            if grade and TRAFFIC_SIMULATOR in resources:
+                simulator_providers.append(candidate)
             overlap = resources & expected
             if overlap:
                 example = ", ".join(f"{iid:08X}" for _, _, iid in sorted(overlap)[:3])
                 details = f"{candidate}: {len(overlap)} overlapping FSH keys ({example})"
-                official_nam_folder = root == plugins and any(
-                    "network addon mod" in part.casefold()
-                    for part in candidate.relative_to(root).parts[:-1]
-                )
-                if args.allow_nam_texture_overrides and official_nam_folder:
+                if grade:
+                    loads_earlier = candidate.relative_to(root).parts[0].casefold() < FOLDER.casefold()
+                    valid_donor = (official_nam_folder and loads_earlier
+                                   and {key[2] for key in overlap}.issubset(ALLOWED_DONORS.get(candidate.name, ())))
+                    if valid_donor:
+                        matched_grade_textures.update(overlap)
+                        print(f"Verified Grade Separation donor: {details}")
+                    else:
+                        errors.append(details)
+                elif args.allow_nam_texture_overrides and official_nam_folder:
                     print(f"Explicitly allowed NAM texture overlap: {details}")
                 else:
                     errors.append(details)
@@ -74,6 +104,19 @@ def install(args):
             errors.append("A NAM RHD network controller is required for the AVE-2 add-on.")
         if not any((root / "NAM.dll").is_file() for root in (plugins, args.game_plugins.resolve())):
             errors.append("NAM 50 requires NAM.dll at the top level of a Plugins directory.")
+    if grade:
+        for name in SOURCE_PACKAGES:
+            if len(grade_sources.get(name, ())) != 1:
+                errors.append(f"Expected one installed NAM Grade Separation dependency {name}.")
+        primary = {path for paths in controllers.values() for path in paths}
+        if len(primary) != 1 or primary != grade_controllers or len(controllers) != 2 or not righthand_controller:
+            errors.append("Grade Separation requires one NAM 50 RHD controller.")
+        if len(simulator_providers) != 1:
+            errors.append(f"Expected one installed traffic simulator provider, found {len(simulator_providers)}.")
+        if sum((root / "NAM.dll").is_file() for root in {plugins, args.game_plugins.resolve()}) != 1:
+            errors.append("Grade Separation requires one NAM.dll at a top-level Plugins directory.")
+        if expected - matched_grade_textures:
+            errors.append(f"{len(expected - matched_grade_textures)} grade textures have no matching NAM donor.")
     if errors:
         raise ValueError("Plugin scan blocked this install:\n" + "\n".join(errors))
 

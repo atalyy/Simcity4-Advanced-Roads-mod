@@ -1,4 +1,32 @@
-# SC4 Advanced Roads V0.1 test raporu
+# SC4 Advanced Roads test raporu
+
+## V0.2 Grade Separation · statik kabul
+
+**Oyun içi kabul: Pending In-Game Testing.** Bu güncellemenin çalışması sırasında SimCity 4 başlatılmadı. Aşağıdaki sonuçlar yerel DBPF/FSH, S3D ve SC4PATH kaynakları ile kurulum kontrollerine aittir.
+
+| Denetim | Sonuç |
+|---|---|
+| Orijinal paket | Ayrı DBPF 1.0 / indeks 7.0 içinde yalnızca 28 özgün FSH/DXT3. Yirmi tabliye kaynağı beş çözünürlük ve sekiz adet 256 px portal atlası. RHW-4 azami çözünürlük kaynağında dört gömülü mipmap. |
+| NAM bağımlılıkları | NAM 50 arşivi SHA-256 ile doğrulandı. QA profiline 223 resmi NAM DAT ve tek NAM.dll kuruldu. Bir RHD controller, iki birincil RUL anahtarı ve Low trafik simülatörü. |
+| Düz viyadük ve FLEX | L1/L2 Road, OWR ve Avenue modellerinin tabliye malzemesi ve 7,5/15 m araç rotaları doğrulandı. 12 FLEX üst geçit önizleme modelinde beklenen malzeme bulundu. |
+| Araç portalları | Road girişinde karşılıklı iki araç yolu, OWR girişinde aynı yönde iki araç yolu bulundu. Her iki SC4PATH örneği NAM yeraltı düzlemi olan −10 m'ye iniyor. Sekiz atlas NAM portal modellerinin UV alanına oturacak şekilde üretildi. |
+| Bağımsız geçişler | Yerel NAM SC4PATH kayıtları L0/L1 ve L0/L2 viyadüklerini, RHW-4 L2/L3 ve L3/L4 geçişlerini, ayrıca FLUP −10/0 m ve −10/7,5/15 m örneklerini bağımsız araç yollarıyla tanımlıyor. Bu örneklerde yollar kat değiştirmiyor. |
+| Çakışma ve kaldırma | İzinli NAM sağlayıcıları ve yükleme sırası denetlendi. Yabancı FSH örtüşmesi, eksik NAM ve yinelenen birincil controller izole girdilerde reddedildi. QA profilinde kaldırma hedefi `-WhatIf` ile doğrulandı. |
+| Ayrı test profili | **Grade Separation QA** bölgesi bir büyük şehir için hazırlandı. Hazırlık komutu `-PrepareOnly` ile Steam'e başlatma isteği göndermedi. |
+| Etkin Plugins kurulumu | Grade Separation DAT etkin Belgeler/SimCity 4/Plugins dizinine ve izole QA profiline kuruldu. SHA-256 `761f43500e4009d1e5963c71e435324cf51013468e7a62b6e8d70aae4ed309d0`. Önceki V0.1 DAT ve Steam EXE hash'leri değişmedi. 429 canlı bölge dosyasının boyutu ve yazma zamanı aynı kaldı. |
+
+| Oyun içi test | Durum |
+|---|---|
+| Road/OWR FLUP, RHW/MIS portalı, kavşak/otoyol/demiryolu altından geçiş, araç ve otobüs güzergâhı | **Pending In-Game Testing** |
+| Road/OWR/Avenue L1/L2, düz ve desteklenen virajlı viyadükler, trafik yönü ve çapraz ağlar | **Pending In-Game Testing** |
+| L3/L4 RHW, üç/dört seviyeli yerleşim, rampalar ve dönel kavşak çevresindeki bağımsız bağlantılar | **Pending In-Game Testing** |
+| Kaydetme ve yeniden yükleme, grafik/aydınlatma, FPS ve oyun içi ekran görüntüsü | **Pending In-Game Testing** |
+
+Özgün PNG, derlenen atlas ve tabliye malzemelerinin önizlemesidir. Test adımları [TEST_GUIDE.md](TEST_GUIDE.md) dosyasındadır.
+
+Bağımsız L-2 ağı, özel Page Up/Page Down denetimi, yeni ulaşım menüleri, modeller halinde ses bariyeri ve işlevsel yaya alt/üst geçitleri bu paketin kapsamı dışındadır.
+
+## V0.1 · önceki oturum
 
 26 Aralık 2026 · Windows · Steam AppID 24780, build 4644414 · SimCity 4 1.1.641.0.
 

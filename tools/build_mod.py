@@ -120,8 +120,8 @@ def render(style, variant, paint=surface):
     return Image.frombytes("RGBA", (size, size), bytes(pixels))
 
 
-def as_fsh(image):
-    """Wrap a BC2/DXT3 bitmap in an FSH SHPI network texture."""
+def dxt3_blocks(image):
+    """Encode a BC2/DXT3 bitmap and verify its round trip through Pillow."""
     dds = BytesIO()
     image.save(dds, format="DDS", pixel_format="DXT3")
     blob = dds.getvalue()
@@ -134,7 +134,19 @@ def as_fsh(image):
         decoded.load()
         if decoded.size != image.size or decoded.getextrema()[-1][0] > 32 and image.getextrema()[-1][0] == 0:
             raise ValueError("DXT3 round trip lost the original texture dimensions or transparency")
-    bitmap_head = struct.pack("<I6H", ((len(blocks) + 16) << 8) | 0x61, width, height, 0, 0, 0, 0)
+    return blocks
+
+
+def as_fsh(image, mipmaps=0):
+    """Wrap a BC2/DXT3 bitmap and optional embedded mipmaps in an FSH."""
+    width, height = image.size
+    blocks = dxt3_blocks(image)
+    for level in range(1, mipmaps + 1):
+        size = width >> level, height >> level
+        if min(size) < 4:
+            raise ValueError("DXT3 mipmap size is below one compression block")
+        blocks += dxt3_blocks(image.resize(size, Image.Resampling.LANCZOS))
+    bitmap_head = struct.pack("<I6H", ((len(blocks) + 16) << 8) | 0x61, width, height, 0, 0, 0, mipmaps << 12)
     return (struct.pack("<4sII4s4sI", b"SHPI", 40 + len(blocks), 1, b"G264", b"0000", 24)
             + bitmap_head + blocks)
 

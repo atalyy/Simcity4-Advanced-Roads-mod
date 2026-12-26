@@ -51,13 +51,24 @@ function Assert-SC4Closed {
 }
 
 function Invoke-BuildPython {
-    param([string[]]$Arguments)
-    if (Get-Command py -ErrorAction SilentlyContinue) {
-        & py -3.12 @Arguments
-    } elseif (Get-Command python -ErrorAction SilentlyContinue) {
-        & python @Arguments
-    } else {
-        throw 'Python 3.12 is required. Install the Python launcher or put python on PATH.'
+    param([string[]]$Arguments, [switch]$BelowNormal)
+    $shellProcess = Get-Process -Id $PID
+    $previousPriority = $shellProcess.PriorityClass
+    if ($BelowNormal -and $previousPriority -eq 'Normal') {
+        $shellProcess.PriorityClass = 'BelowNormal'
     }
-    if ($LASTEXITCODE -ne 0) { throw "Python exited with code $LASTEXITCODE." }
+    try {
+        if (Get-Command py -ErrorAction SilentlyContinue) {
+            & py -3.12 @Arguments
+        } elseif (Get-Command python -ErrorAction SilentlyContinue) {
+            & python @Arguments
+        } else {
+            throw 'Python 3.12 is required. Install the Python launcher or put python on PATH.'
+        }
+        if ($LASTEXITCODE -ne 0) { throw "Python exited with code $LASTEXITCODE." }
+    } finally {
+        if ($BelowNormal -and $previousPriority -eq 'Normal') {
+            $shellProcess.PriorityClass = $previousPriority
+        }
+    }
 }

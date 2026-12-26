@@ -1,6 +1,25 @@
 # SC4 Advanced Roads
 
-**Kara Production** · **V0.1 geliştirme prototipi** · SimCity 4 Deluxe Edition (Steam, Windows)
+**Kara Production** · **V0.2 Grade Separation** · SimCity 4 Deluxe Edition (Steam, Windows)
+
+## Grade Separation
+
+V0.2, NAM 50 Avrupa ve sağdan trafik profilinde Road/OWR FLUP girişlerine, Road/OWR/Avenue L1–L2 viyadüklerine ve RHW-4 L1–L4 düz tabliyelerine özgün malzemeler ekler. NAM portal, model, FLEX, transit güzergâhı, inşaat, bakım ve menü kaynaklarını sağlar. Paketin 28 FSH kaynağı ayrı bir DAT olarak kurulur. [Yükseklik ve ağ matrisi](docs/GRADE_SEPARATION.md) · [Türkçe manuel test rehberi](TEST_GUIDE.md).
+
+Kurulu NAM bileşenlerini kullanarak oyun açmadan derleme ve kurulum:
+
+```powershell
+py -3.12 -m pip install -r requirements.txt
+.\build.ps1 -GradeSeparation
+.\install.ps1 -GradeSeparation -ScanOnly
+.\install.ps1 -GradeSeparation
+```
+
+İzole test kurulumu için resmi NAM 50 GitHub ZIP paketini `py -3.12 tools/prepare_nam_qa.py <arsiv> --grade-separation` komutuna verin. `.\build.ps1 -GradeSeparation -NamPlugins <QA-Plugins>` seçeneği yerel QA kaynaklarıyla derler. `.\uninstall.ps1 -GradeSeparation -WhatIf` kaldırılacak dosyayı gösterir. NAM ve diğer Advanced Roads paketleri ayrı yönetilir.
+
+![Original Grade Separation materials](artwork/grade-separation-preview.png)
+
+**English.** Grade Separation adds original portal and deck art to selected NAM 50 underpasses, overpasses, and elevated road networks. It reuses NAM’s simulation and construction tools. Static verification is recorded in [TEST_REPORT.md](TEST_REPORT.md). Gameplay acceptance is **Pending In-Game Testing**.
 
 ## Türkçe
 
